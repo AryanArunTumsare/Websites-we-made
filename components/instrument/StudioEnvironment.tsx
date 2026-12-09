@@ -9,6 +9,9 @@ interface StudioEnvironmentProps {
   accentHex: string;
   cobaltIntensity: number;
   still: boolean;
+  offsetX?: number;
+  offsetY?: number;
+  haloScale?: number;
 }
 
 const haloVertexShader = /* glsl */ `
@@ -47,8 +50,12 @@ export default function StudioEnvironment({
   accentHex,
   cobaltIntensity,
   still,
+  offsetX = 0,
+  offsetY = 0,
+  haloScale = 7.6,
 }: StudioEnvironmentProps) {
   const cursorLightRef = useRef<THREE.PointLight>(null);
+  const haloRef = useRef<THREE.Mesh>(null);
   const targetColor = useMemo(() => new THREE.Color(accentHex), [accentHex]);
 
   const haloUniforms = useMemo(
@@ -88,16 +95,31 @@ export default function StudioEnvironment({
       dt
     );
 
+    if (haloRef.current) {
+      haloRef.current.position.x = THREE.MathUtils.damp(
+        haloRef.current.position.x,
+        offsetX,
+        5,
+        dt
+      );
+      haloRef.current.position.y = THREE.MathUtils.damp(
+        haloRef.current.position.y,
+        offsetY,
+        5,
+        dt
+      );
+    }
+
     if (cursorLightRef.current && !still) {
       cursorLightRef.current.position.x = THREE.MathUtils.damp(
         cursorLightRef.current.position.x,
-        2.6 + state.pointer.x * 2.8,
+        offsetX + 2.4 + state.pointer.x * 2.8,
         5,
         dt
       );
       cursorLightRef.current.position.y = THREE.MathUtils.damp(
         cursorLightRef.current.position.y,
-        1.8 + state.pointer.y * 2.4,
+        offsetY + 1.8 + state.pointer.y * 2.4,
         5,
         dt
       );
@@ -172,8 +194,13 @@ export default function StudioEnvironment({
         color="#2563eb"
       />
 
-      {/* Atmospheric studio halo behind the instrument (sized strictly within canvas bounds) */}
-      <mesh position={[0, 0, -4.8]} scale={[7.6, 7.6, 1]} material={haloMaterial}>
+      {/* Atmospheric studio halo behind the instrument */}
+      <mesh
+        ref={haloRef}
+        position={[offsetX, offsetY, -4.8]}
+        scale={[haloScale, haloScale, 1]}
+        material={haloMaterial}
+      >
         <planeGeometry args={[1, 1]} />
       </mesh>
     </>

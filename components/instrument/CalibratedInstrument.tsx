@@ -22,7 +22,7 @@ export default function CalibratedInstrument({
 }: CalibratedInstrumentProps) {
   const preset = DISCIPLINE_MAP[discipline];
   const rootRef = useRef<THREE.Group>(null);
-  const { camera, invalidate } = useThree();
+  const { camera, size, viewport, invalidate } = useThree();
 
   const [hovered, setHovered] = useState(false);
   const dragState = useRef({
@@ -83,15 +83,43 @@ export default function CalibratedInstrument({
     document.body.style.cursor = "grabbing";
   };
 
+  const isDesktop = size.width > 800;
+  const aspect = size.width / Math.max(size.height, 1);
+  const targetZ = !isDesktop ? 7.25 : aspect < 1.35 ? 7.6 : 6.85;
+  const targetOffsetX = isDesktop ? Math.min(1.28, viewport.width * 0.185) : 0;
+  const targetOffsetY = isDesktop ? 0.06 : 0.02;
+  const targetScale = !isDesktop ? 0.96 : aspect < 1.35 ? 0.81 : 0.88;
+  const haloScale = isDesktop ? 10.6 : 7.6;
+
   useFrame((state, delta) => {
     if (!rootRef.current) return;
     const dt = Math.min(delta, 0.05);
 
-    const targetZ = lite ? 7.25 : 6.7;
     if (still) {
       camera.position.z = targetZ;
+      rootRef.current.position.set(targetOffsetX, targetOffsetY, 0);
+      rootRef.current.scale.setScalar(targetScale);
     } else {
       camera.position.z = THREE.MathUtils.damp(camera.position.z, targetZ, 5, dt);
+      rootRef.current.position.x = THREE.MathUtils.damp(
+        rootRef.current.position.x,
+        targetOffsetX,
+        5,
+        dt
+      );
+      rootRef.current.position.y = THREE.MathUtils.damp(
+        rootRef.current.position.y,
+        targetOffsetY,
+        5,
+        dt
+      );
+      const nextScale = THREE.MathUtils.damp(
+        rootRef.current.scale.x,
+        targetScale,
+        5,
+        dt
+      );
+      rootRef.current.scale.setScalar(nextScale);
     }
 
     if (!dragState.current.active) {
@@ -129,10 +157,15 @@ export default function CalibratedInstrument({
         accentHex={preset.accentHex}
         cobaltIntensity={preset.cobaltIntensity}
         still={still}
+        offsetX={targetOffsetX}
+        offsetY={targetOffsetY}
+        haloScale={haloScale}
       />
 
       <group
         ref={rootRef}
+        position={[targetOffsetX, targetOffsetY, 0]}
+        scale={targetScale}
         onPointerDown={handlePointerDown}
         onPointerOver={() => setHovered(true)}
         onPointerOut={() => setHovered(false)}

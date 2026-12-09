@@ -11,6 +11,7 @@ export default function SmoothScroll() {
   useEffect(() => {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let lenis: Lenis | null = null;
+    let active = true;
 
     const ticker = (time: number) => {
       lenis?.raf(time * 1000);
@@ -23,7 +24,7 @@ export default function SmoothScroll() {
         smoothWheel: true,
         wheelMultiplier: 0.85,
         touchMultiplier: 1.1,
-        anchors: { offset: -80 },
+        anchors: { offset: 0 },
         stopInertiaOnNavigate: true,
       });
       lenis.on("scroll", ScrollTrigger.update);
@@ -45,11 +46,22 @@ export default function SmoothScroll() {
     };
 
     sync();
+
+    if ("fonts" in document) {
+      document.fonts.ready.then(() => {
+        if (active) ScrollTrigger.refresh();
+      });
+    }
+
     motion.addEventListener("change", sync);
-    const onResize = () => lenis?.resize();
+    const onResize = () => {
+      lenis?.resize();
+      ScrollTrigger.refresh();
+    };
     window.addEventListener("resize", onResize);
 
     return () => {
+      active = false;
       motion.removeEventListener("change", sync);
       window.removeEventListener("resize", onResize);
       stop();
