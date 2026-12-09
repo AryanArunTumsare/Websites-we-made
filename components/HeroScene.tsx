@@ -1,15 +1,25 @@
 "use client";
 
-import { Canvas, useFrame } from "@react-three/fiber";
-import { Environment, Float, MeshTransmissionMaterial, Sparkles } from "@react-three/drei";
-import { useEffect, useRef, useState } from "react";
+import { Canvas } from "@react-three/fiber";
+import React, { Component, ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import CalibratedInstrument from "./instrument/CalibratedInstrument";
+import { DISCIPLINES, DisciplineId } from "./instrument/types";
 
-function useMatch(query: string) {
-  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
+export interface HeroSceneProps {
+  discipline?: DisciplineId;
+  onDisciplineChange?: (discipline: DisciplineId) => void;
+  showControls?: boolean;
+  className?: string;
+}
+
+function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState(false);
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
     const media = window.matchMedia(query);
+    setMatches(media.matches);
     const onChange = () => setMatches(media.matches);
     media.addEventListener("change", onChange);
     return () => media.removeEventListener("change", onChange);
@@ -18,86 +28,162 @@ function useMatch(query: string) {
   return matches;
 }
 
-function Core({ lite, still }: { lite: boolean; still: boolean }) {
-  const group = useRef<THREE.Group>(null);
-  const mesh = useRef<THREE.Mesh>(null);
+function checkWebGLSupport(): boolean {
+  if (typeof window === "undefined") return true;
+  try {
+    const canvas = document.createElement("canvas");
+    return Boolean(
+      window.WebGLRenderingContext &&
+        (canvas.getContext("webgl2") || canvas.getContext("webgl"))
+    );
+  } catch {
+    return false;
+  }
+}
 
-  useFrame((state, delta) => {
-    if (still || !group.current) return;
-    group.current.rotation.y += delta * 0.12;
-    group.current.rotation.x = THREE.MathUtils.lerp(group.current.rotation.x, state.pointer.y * 0.14, 0.035);
-    group.current.rotation.z = THREE.MathUtils.lerp(group.current.rotation.z, -state.pointer.x * 0.1, 0.035);
-    if (mesh.current) mesh.current.rotation.y += delta * 0.07;
-  });
+class SceneErrorBoundary extends Component<
+  { fallback: ReactNode; children: ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
 
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) return this.props.fallback;
+    return this.props.children;
+  }
+}
+
+function InstrumentFallback() {
   return (
-    <group ref={group}>
-      <Float speed={still ? 0 : 0.9} rotationIntensity={still ? 0 : 0.12} floatIntensity={still ? 0 : 0.25}>
-        <mesh ref={mesh}>
-          <icosahedronGeometry args={[1.35, lite ? 2 : 4]} />
-          <MeshTransmissionMaterial
-            backside
-            samples={lite ? 2 : 6}
-            thickness={0.62}
-            roughness={0.16}
-            transmission={1}
-            ior={1.2}
-            chromaticAberration={lite ? 0.015 : 0.03}
-            anisotropy={0.12}
-            color="#c5d4ec"
-            resolution={lite ? 256 : 512}
-          />
-        </mesh>
-      </Float>
-      <mesh rotation={[0.9, 0.2, -0.45]}>
-        <torusGeometry args={[1.85, 0.008, 12, 160]} />
-        <meshBasicMaterial color="#8faedc" transparent opacity={0.55} />
-      </mesh>
-      <mesh rotation={[1.2, -0.6, 0.5]}>
-        <torusGeometry args={[2.08, 0.005, 10, 140]} />
-        <meshBasicMaterial color="#d8e3f5" transparent opacity={0.28} />
-      </mesh>
-      <mesh position={[1.72, 0.75, 0.2]}>
-        <sphereGeometry args={[0.07, 20, 20]} />
-        <meshBasicMaterial color="#d7e6ff" />
-      </mesh>
-    </group>
+    <div className="instrument-fallback" role="img" aria-label="Calibrated synthesis optical emblem">
+      <div className="instrument-fallback-ring instrument-fallback-ring--outer" />
+      <div className="instrument-fallback-ring instrument-fallback-ring--inner" />
+      <div className="instrument-fallback-core" />
+    </div>
   );
 }
 
-export default function HeroScene() {
-  const reduced = useMatch("(prefers-reduced-motion: reduce)");
-  const narrow = useMatch("(max-width: 800px)");
+export default function HeroScene({
+  discipline: controlledDiscipline,
+  onDisciplineChange,
+  showControls = true,
+  className,
+}: HeroSceneProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const pillRef = useRef<HTMLDivElement>(null);
+
+  const [internalDiscipline, setInternalDiscipline] = useState<DisciplineId>("technology");
+  const activeDiscipline = controlledDiscipline ?? internalDiscipline;
+
+  const reduced = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const narrow = useMediaQuery("(max-width: 800px)");
   const lite = reduced || narrow;
+
   const [visible, setVisible] = useState(true);
+  const [webglReady, setWebglReady] = useState(true);
+  const [contextLost, setContextLost] = useState(false);
 
   useEffect(() => {
-    const hero = document.getElementById("top");
-    if (!hero) return;
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { threshold: 0.12 });
-    observer.observe(hero);
+    setWebglReady(checkWebGLSupport());
+  }, []);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => setVisible(entry.isIntersecting),
+      { threshold: 0.08 }
+    );
+    observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
+  const handleSelectDiscipline = (id: DisciplineId) => {
+    if (onDisciplineChange) onDisciplineChange(id);
+    else setInternalDiscipline(id);
+  };
+
+  const handlePillPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = pillRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+    el.style.setProperty("--my", `${e.clientY - rect.top}px`);
+  };
+
+  const fallbackUI = <InstrumentFallback />;
+
   return (
-    <Canvas
-      frameloop={reduced || !visible ? "demand" : "always"}
-      camera={{ position: [0, 0.05, 6.6], fov: 38 }}
-      dpr={lite ? [1, 1.2] : [1, 1.5]}
-      gl={{
-        antialias: !lite,
-        alpha: true,
-        powerPreference: lite ? "low-power" : "high-performance",
-      }}
-      style={{ touchAction: "pan-y" }}
-    >
-      <ambientLight intensity={0.65} />
-      <directionalLight position={[-3, 2.4, -2]} intensity={1.15} color="#9eb6e2" />
-      <pointLight position={[4, 3, 4]} intensity={lite ? 18 : 28} color="#c5d7ff" />
-      <pointLight position={[-4, -2, 2]} intensity={lite ? 8 : 12} color="#718ac7" />
-      <Core lite={lite} still={reduced} />
-      {!lite && <Sparkles count={32} scale={6.2} size={1.1} speed={0.1} opacity={0.32} color="#d5e4ff" />}
-      {!lite && <Environment preset="city" environmentIntensity={0.55} />}
-    </Canvas>
+    <div ref={containerRef} className={className ? `hero-scene-shell ${className}` : "hero-scene-shell"}>
+      <div className="hero-scene-canvas" aria-hidden="true">
+        {!webglReady || contextLost ? (
+          fallbackUI
+        ) : (
+          <SceneErrorBoundary fallback={fallbackUI}>
+            <Canvas
+              frameloop={reduced || !visible ? "demand" : "always"}
+              camera={{ position: [0, 0.06, narrow ? 7.2 : 6.7], fov: 38 }}
+              dpr={lite ? [1, 1.5] : [1, 1.75]}
+              gl={{
+                antialias: true,
+                alpha: true,
+                powerPreference: lite ? "low-power" : "high-performance",
+                toneMapping: THREE.ACESFilmicToneMapping,
+                toneMappingExposure: 1.08,
+              }}
+              onCreated={({ gl }) => {
+                const canvas = gl.domElement;
+                canvas.addEventListener("webglcontextlost", (e) => {
+                  e.preventDefault();
+                  setContextLost(true);
+                });
+                canvas.addEventListener("webglcontextrestored", () => {
+                  setContextLost(false);
+                });
+              }}
+              style={{ touchAction: "pan-y" }}
+            >
+              <Suspense fallback={null}>
+                <CalibratedInstrument
+                  discipline={activeDiscipline}
+                  lite={lite}
+                  still={reduced}
+                />
+              </Suspense>
+            </Canvas>
+          </SceneErrorBoundary>
+        )}
+      </div>
+
+      {showControls && (
+        <div
+          ref={pillRef}
+          className="instrument-controls liquid-glass liquid-glass--dark liquid-glass-pill liquid-glass-interactive"
+          role="group"
+          aria-label="Instrument discipline focus"
+          onPointerMove={handlePillPointerMove}
+        >
+          {DISCIPLINES.map((item) => {
+            const isActive = item.id === activeDiscipline;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={isActive ? "instrument-lens-btn is-active" : "instrument-lens-btn"}
+                aria-pressed={isActive}
+                onClick={() => handleSelectDiscipline(item.id)}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }

@@ -26,7 +26,7 @@ export default function Hero() {
           <a href="#about" className="button-quiet">MORE ABOUT ME <ArrowDown size={15} /></a>
         </div>
       </div>
-      <div className="hero-scene" aria-hidden="true"><HeroScene /></div>
+      <div className="hero-scene"><HeroScene /></div>
       <div className="hero-index"><span>FIG. 001</span><span>AN EXPLORATION IN FORM & MOTION</span></div>
       <div className="scroll-cue"><span /> SCROLL TO EXPLORE</div>
     </section>
