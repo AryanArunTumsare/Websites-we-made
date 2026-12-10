@@ -2,16 +2,16 @@
 
 import { useLayoutEffect } from "react";
 import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-
-gsap.registerPlugin(ScrollTrigger);
 
 export default function HeroMotion() {
   useLayoutEffect(() => {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let context: gsap.Context | null = null;
+    let cleanupPointer: (() => void) | null = null;
 
     const play = () => {
+      cleanupPointer?.();
+      cleanupPointer = null;
       context?.revert();
       context = null;
       if (motion.matches) return;
@@ -20,79 +20,65 @@ export default function HeroMotion() {
       context = gsap.context(() => {
         const intro = gsap.timeline({ defaults: { ease: "power3.out" } });
         intro
-          .from(".hero-copy .eyebrow", { y: 14, opacity: 0, duration: 0.65, clearProps: "transform" })
-          .from(".hero h1", { y: 28, opacity: 0, duration: 1.0, clearProps: "transform" }, "-=0.4")
+          .from(".hero-wordmark", { y: 14, opacity: 0, duration: 0.85, clearProps: "transform" })
           .from(
-            ".hero-subtitle",
-            { y: 16, opacity: 0, duration: 0.7, clearProps: "transform" },
-            "-=0.58"
+            ".hero-avatar-stage",
+            { y: 16, opacity: 0, duration: 0.9, clearProps: "transform" },
+            "-=0.6"
           )
           .from(
-            ".hero-actions > *",
-            { y: 12, opacity: 0, duration: 0.55, stagger: 0.08, clearProps: "transform" },
+            ".hero-editorial .eyebrow",
+            { y: 10, opacity: 0, duration: 0.5, clearProps: "transform" },
+            "-=0.65"
+          )
+          .from(
+            ".hero-editorial h1",
+            { y: 16, opacity: 0, duration: 0.7, clearProps: "transform" },
+            "-=0.4"
+          )
+          .from(
+            ".hero-subtitle",
+            { y: 12, opacity: 0, duration: 0.55, clearProps: "transform" },
             "-=0.45"
           )
           .from(
-            ".hero-scene-canvas",
-            { opacity: 0, scale: 0.96, duration: 1.25, clearProps: "transform" },
-            "-=0.95"
+            ".hero-actions > *",
+            { y: 10, opacity: 0, duration: 0.45, stagger: 0.06, clearProps: "transform" },
+            "-=0.35"
           )
           .from(
-            ".instrument-controls, .scroll-cue",
-            { y: 10, opacity: 0, duration: 0.65, stagger: 0.08, clearProps: "transform" },
-            "-=0.55"
+            ".hero-side-panel",
+            { y: 12, opacity: 0, duration: 0.6, clearProps: "transform" },
+            "-=0.45"
           );
 
         if (desktop) {
-          gsap.fromTo(
-            ".hero-scene-canvas",
-            { y: 0, scale: 1 },
-            {
-              y: 42,
-              scale: 0.96,
-              immediateRender: false,
-              ease: "none",
-              scrollTrigger: {
-                trigger: ".hero",
-                start: "top top",
-                end: "bottom top",
-                scrub: 0.85,
-              },
-            }
-          );
+          const heroEl = document.querySelector<HTMLElement>(".hero-frame");
+          const avatarEl = document.querySelector<HTMLElement>(".hero-avatar-parallax");
+          if (heroEl && avatarEl) {
+            const moveX = gsap.quickTo(avatarEl, "x", { duration: 0.9, ease: "power2.out" });
+            const moveY = gsap.quickTo(avatarEl, "y", { duration: 0.9, ease: "power2.out" });
 
-          gsap.fromTo(
-            ".hero-copy",
-            { y: 0, opacity: 1 },
-            {
-              y: -26,
-              opacity: 0.25,
-              immediateRender: false,
-              ease: "none",
-              scrollTrigger: {
-                trigger: ".hero",
-                start: "top top",
-                end: "bottom top",
-                scrub: 0.85,
-              },
-            }
-          );
+            const onPointerMove = (e: PointerEvent) => {
+              const rect = heroEl.getBoundingClientRect();
+              const nx = ((e.clientX - rect.left) / Math.max(rect.width, 1) - 0.5) * 2;
+              const ny = ((e.clientY - rect.top) / Math.max(rect.height, 1) - 0.5) * 2;
+              moveX(-nx * 7);
+              moveY(-ny * 4);
+            };
 
-          gsap.fromTo(
-            ".scroll-cue",
-            { opacity: 1 },
-            {
-              opacity: 0,
-              immediateRender: false,
-              ease: "none",
-              scrollTrigger: {
-                trigger: ".hero",
-                start: "top top",
-                end: "25% top",
-                scrub: true,
-              },
-            }
-          );
+            const onPointerLeave = () => {
+              moveX(0);
+              moveY(0);
+            };
+
+            heroEl.addEventListener("pointermove", onPointerMove, { passive: true });
+            heroEl.addEventListener("pointerleave", onPointerLeave, { passive: true });
+            cleanupPointer = () => {
+              heroEl.removeEventListener("pointermove", onPointerMove);
+              heroEl.removeEventListener("pointerleave", onPointerLeave);
+            };
+          }
         }
       });
     };
@@ -101,6 +87,7 @@ export default function HeroMotion() {
     motion.addEventListener("change", play);
     return () => {
       motion.removeEventListener("change", play);
+      cleanupPointer?.();
       context?.revert();
     };
   }, []);

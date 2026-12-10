@@ -76,7 +76,7 @@ export default function HeroScene({
   const containerRef = useRef<HTMLDivElement>(null);
   const pillRef = useRef<HTMLDivElement>(null);
 
-  const [internalDiscipline, setInternalDiscipline] = useState<DisciplineId>("technology");
+  const [internalDiscipline, setInternalDiscipline] = useState<DisciplineId>("physics");
   const activeDiscipline = controlledDiscipline ?? internalDiscipline;
 
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)");
@@ -127,7 +127,7 @@ export default function HeroScene({
           <SceneErrorBoundary fallback={fallbackUI}>
             <Canvas
               frameloop={reduced || !visible ? "demand" : "always"}
-              camera={{ position: [0, 0.06, narrow ? 7.2 : 6.7], fov: 38 }}
+              camera={{ position: [0, 0.1, 7.4], fov: 38 }}
               dpr={lite ? [1, 1.5] : [1, 1.75]}
               gl={{
                 antialias: true,

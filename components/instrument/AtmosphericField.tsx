@@ -55,7 +55,7 @@ const fragmentShader = /* glsl */ `
     if (d > 0.5) discard;
 
     float glow = smoothstep(0.5, 0.04, d);
-    vec3 silver = vec3(0.89, 0.91, 0.95);
+    vec3 silver = vec3(0.86, 0.87, 0.89);
     vec3 col = mix(silver, uAccent, vColorMix);
     gl_FragColor = vec4(col, glow * glow * vAlpha);
   }
@@ -141,7 +141,7 @@ export default function AtmosphericField({
       uWeights: { value: new THREE.Vector4(1, 0, 0, 0) },
       uTime: { value: 0 },
       uPixelRatio: { value: 1.5 },
-      uAccent: { value: new THREE.Color("#6ba2ff") },
+      uAccent: { value: new THREE.Color("#c6a15b") },
     };
 
     const mat = new THREE.ShaderMaterial({

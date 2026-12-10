@@ -13,12 +13,16 @@ interface CalibratedInstrumentProps {
   discipline: DisciplineId;
   lite: boolean;
   still: boolean;
+  position?: [number, number, number];
+  scale?: number;
 }
 
 export default function CalibratedInstrument({
   discipline,
   lite,
   still,
+  position,
+  scale,
 }: CalibratedInstrumentProps) {
   const preset = DISCIPLINE_MAP[discipline];
   const rootRef = useRef<THREE.Group>(null);
@@ -83,13 +87,22 @@ export default function CalibratedInstrument({
     document.body.style.cursor = "grabbing";
   };
 
-  const isDesktop = size.width > 800;
-  const aspect = size.width / Math.max(size.height, 1);
-  const targetZ = !isDesktop ? 7.25 : aspect < 1.35 ? 7.6 : 6.85;
-  const targetOffsetX = isDesktop ? Math.min(1.28, viewport.width * 0.185) : 0;
-  const targetOffsetY = isDesktop ? 0.06 : 0.02;
-  const targetScale = !isDesktop ? 0.96 : aspect < 1.35 ? 0.81 : 0.88;
-  const haloScale = isDesktop ? 10.6 : 7.6;
+  const isWide = size.width > 1080;
+  const isTablet = size.width > 800 && size.width <= 1080;
+  const targetZ = isWide ? 7.4 : isTablet ? 8.1 : 6.45;
+  const defaultOffsetX = isWide
+    ? Math.max(-0.42, -viewport.width * 0.045)
+    : isTablet
+      ? -0.2
+      : -1.04;
+  const defaultOffsetY = isWide ? 0.36 : isTablet ? 0.28 : 0.06;
+  const defaultScale = isWide ? 0.46 : isTablet ? 0.4 : 0.44;
+
+  const targetOffsetX = position ? position[0] : defaultOffsetX;
+  const targetOffsetY = position ? position[1] : defaultOffsetY;
+  const targetOffsetZ = position ? position[2] : 0;
+  const targetScale = scale ?? defaultScale;
+  const haloScale = isWide || isTablet ? 6.4 : 4.8;
 
   useFrame((state, delta) => {
     if (!rootRef.current) return;
@@ -97,7 +110,7 @@ export default function CalibratedInstrument({
 
     if (still) {
       camera.position.z = targetZ;
-      rootRef.current.position.set(targetOffsetX, targetOffsetY, 0);
+      rootRef.current.position.set(targetOffsetX, targetOffsetY, targetOffsetZ);
       rootRef.current.scale.setScalar(targetScale);
     } else {
       camera.position.z = THREE.MathUtils.damp(camera.position.z, targetZ, 5, dt);
@@ -110,6 +123,12 @@ export default function CalibratedInstrument({
       rootRef.current.position.y = THREE.MathUtils.damp(
         rootRef.current.position.y,
         targetOffsetY,
+        5,
+        dt
+      );
+      rootRef.current.position.z = THREE.MathUtils.damp(
+        rootRef.current.position.z,
+        targetOffsetZ,
         5,
         dt
       );
@@ -164,7 +183,7 @@ export default function CalibratedInstrument({
 
       <group
         ref={rootRef}
-        position={[targetOffsetX, targetOffsetY, 0]}
+        position={[targetOffsetX, targetOffsetY, targetOffsetZ]}
         scale={targetScale}
         onPointerDown={handlePointerDown}
         onPointerOver={() => setHovered(true)}

@@ -1,17 +1,20 @@
 "use client";
 
-import { Menu, X } from "lucide-react";
+import { ArrowUpRight, FileText, Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 gsap.registerPlugin(ScrollTrigger);
 
-const links = [
-  ["ABOUT", "#about"],
-  ["WORK", "#projects"],
-  ["EXPLORATION", "#capabilities"],
-  ["CONTACT", "#contact"],
+const navLinks = [
+  ["Journey", "#journey"],
+  ["Finance", "#finance"],
+  ["Technology", "#technology"],
+  ["Research", "#research"],
+  ["Initiatives", "#initiatives"],
+  ["Beyond", "#beyond"],
+  ["Skills", "#skills"],
 ] as const;
 
 type SurfaceTone = "dark" | "light";
@@ -23,7 +26,6 @@ export default function Navigation() {
   const [scrolled, setScrolled] = useState(false);
 
   const headerRef = useRef<HTMLElement>(null);
-  const pillRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const firstLinkRef = useRef<HTMLAnchorElement>(null);
 
@@ -51,7 +53,7 @@ export default function Navigation() {
     };
   }, [open]);
 
-  // Adapt navigation polarity and active link to the section beneath the header
+  // Adapt Liquid Glass header polarity to the section beneath it
   useEffect(() => {
     const sections = Array.from(
       document.querySelectorAll<HTMLElement>("section[id][data-surface]")
@@ -62,11 +64,11 @@ export default function Navigation() {
       const y = window.scrollY;
       setScrolled(y > 24);
 
-      const probeY = 44;
+      const probeY = 64;
       for (const section of sections) {
         const rect = section.getBoundingClientRect();
         if (rect.top <= probeY && rect.bottom > probeY) {
-          const nextSurface = section.dataset.surface === "light" ? "light" : "dark";
+          const nextSurface = section.dataset.surface === "dark" ? "dark" : "light";
           setSurface(nextSurface);
           setActiveSection(`#${section.id}`);
           break;
@@ -83,7 +85,7 @@ export default function Navigation() {
     };
   }, []);
 
-  // Scroll progress bar with live reduced-motion support
+  // Subtle scroll progress hairline
   useEffect(() => {
     const header = headerRef.current;
     if (!header) return;
@@ -119,33 +121,26 @@ export default function Navigation() {
     };
   }, []);
 
-  const handlePillPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const el = pillRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    el.style.setProperty("--mx", `${e.clientX - rect.left}px`);
-    el.style.setProperty("--my", `${e.clientY - rect.top}px`);
-  };
-
-  const glassToneClass = surface === "light" ? "liquid-glass--light" : "liquid-glass--dark";
-
   return (
     <header className="nav-wrap" ref={headerRef} data-surface={surface} data-scrolled={scrolled}>
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
 
-      <div
-        ref={pillRef}
-        className={`nav-pill liquid-glass ${glassToneClass} liquid-glass-pill liquid-glass-interactive`}
-        onPointerMove={handlePillPointerMove}
-      >
-        <a className="wordmark" href="#top" aria-label="Aryan Tumsare home" onClick={() => setOpen(false)}>
-          AT<span>.</span>
+      <div className="nav-zones">
+        <a
+          className="nav-monogram liquid-glass-nav"
+          href="#top"
+          aria-label="Aryan Arun Tumsare home"
+          onClick={() => setOpen(false)}
+        >
+          <span className="nav-monogram-dot" aria-hidden="true" />
+          <span className="nav-monogram-text">ARYAN ARUN TUMSARE</span>
+          <span className="nav-monogram-short">AT</span>
         </a>
 
-        <nav className="nav-links" aria-label="Primary">
-          {links.map(([label, href]) => (
+        <nav className="nav-center-pill liquid-glass-nav" aria-label="Primary">
+          {navLinks.map(([label, href]) => (
             <a
               key={label}
               href={href}
@@ -157,31 +152,43 @@ export default function Navigation() {
           ))}
         </nav>
 
-        <a className="nav-availability" href="#contact">
-          <span aria-hidden="true" />
-          <span className="nav-availability-label">OPEN TO OPPORTUNITIES</span>
-        </a>
+        <div className="nav-right-actions">
+          <a
+            className="nav-resume-cta liquid-glass-nav"
+            href="/resume.pdf"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <FileText size={13} strokeWidth={1.75} aria-hidden="true" />
+            <span>Resume</span>
+          </a>
 
-        <button
-          ref={buttonRef}
-          className="mobile-menu"
-          type="button"
-          onClick={() => setOpen((value) => !value)}
-          aria-label={open ? "Close navigation" : "Open navigation"}
-          aria-expanded={open}
-          aria-controls="mobile-navigation"
-        >
-          {open ? <X size={19} /> : <Menu size={19} />}
-        </button>
+          <a className="nav-connect-cta" href="#contact">
+            Contact <ArrowUpRight size={14} strokeWidth={1.85} />
+          </a>
+
+          <button
+            ref={buttonRef}
+            className="mobile-menu liquid-glass-nav"
+            type="button"
+            onClick={() => setOpen((value) => !value)}
+            aria-label={open ? "Close navigation" : "Open navigation"}
+            aria-expanded={open}
+            aria-controls="mobile-navigation"
+          >
+            <span>Menu</span>
+            {open ? <X size={16} /> : <Menu size={16} />}
+          </button>
+        </div>
       </div>
 
       {open && (
         <nav
           id="mobile-navigation"
-          className={`nav-mobile-drawer liquid-glass ${glassToneClass}`}
+          className="nav-mobile-drawer liquid-glass-nav"
           aria-label="Mobile navigation"
         >
-          {links.map(([label, href], index) => (
+          {navLinks.map(([label, href], index) => (
             <a
               key={label}
               href={href}
@@ -192,9 +199,17 @@ export default function Navigation() {
               {label}
             </a>
           ))}
+          <a
+            href="/resume.pdf"
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => setOpen(false)}
+          >
+            Resume (PDF)
+          </a>
           <a className="nav-mobile-status" href="#contact" onClick={() => setOpen(false)}>
             <span aria-hidden="true" />
-            OPEN TO OPPORTUNITIES
+            Contact — Open to collaborations
           </a>
         </nav>
       )}

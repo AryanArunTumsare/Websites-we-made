@@ -113,33 +113,33 @@ export default function CrystallineCore({
       floatIntensity={still ? 0 : 0.22}
     >
       <group ref={coreGroupRef}>
-        {/* Layer 1a: Inner cobalt iridescent optical nucleus */}
+        {/* Layer 1a: Inner muted-gold iridescent optical nucleus */}
         <mesh ref={nucleusRef}>
           <octahedronGeometry args={[0.4, 0]} />
           <meshPhysicalMaterial
             ref={nucleusMatRef}
-            color="#1c3f96"
-            emissive="#2563eb"
+            color="#4a361d"
+            emissive="#c6a15b"
             emissiveIntensity={0.62}
-            metalness={0.35}
+            metalness={0.38}
             roughness={0.1}
             clearcoat={1}
             clearcoatRoughness={0.05}
-            iridescence={1}
-            iridescenceIOR={1.55}
-            iridescenceThicknessRange={[180, 520]}
+            iridescence={0.95}
+            iridescenceIOR={1.5}
+            iridescenceThicknessRange={[180, 480]}
           />
         </mesh>
 
-        {/* Layer 1b: Counter-rotated silver prism sleeve */}
+        {/* Layer 1b: Counter-rotated warm-silver prism sleeve */}
         <mesh ref={innerShardRef} rotation={[Math.PI / 4, Math.PI / 6, 0]}>
           <octahedronGeometry args={[0.56, 0]} />
           <meshPhysicalMaterial
-            color="#d8e2f4"
+            color="#e4e5e9"
             metalness={0.18}
             roughness={0.08}
             clearcoat={1}
-            iridescence={0.85}
+            iridescence={0.8}
             transparent
             opacity={0.28}
             depthWrite={false}
@@ -151,7 +151,7 @@ export default function CrystallineCore({
           <mesh>
             <icosahedronGeometry args={[0.78, 1]} />
             <meshStandardMaterial
-              color="#dce4f2"
+              color="#e4e5e9"
               metalness={0.92}
               roughness={0.18}
               wireframe
@@ -162,11 +162,11 @@ export default function CrystallineCore({
           <instancedMesh ref={nodesRef} args={[undefined, undefined, 12]}>
             <sphereGeometry args={[0.025, 12, 12]} />
             <meshStandardMaterial
-              color="#e4e8f0"
+              color="#f5f5f2"
               metalness={0.95}
               roughness={0.1}
-              emissive="#6ba2ff"
-              emissiveIntensity={0.35}
+              emissive="#c6a15b"
+              emissiveIntensity={0.38}
             />
           </instancedMesh>
         </group>
@@ -176,12 +176,12 @@ export default function CrystallineCore({
           <icosahedronGeometry args={[1.16, 1]} />
           {lite ? (
             <meshPhysicalMaterial
-              color="#dce7fa"
+              color="#eceae2"
               metalness={0.04}
               roughness={0.06}
               clearcoat={1}
               clearcoatRoughness={0.04}
-              iridescence={0.95}
+              iridescence={0.85}
               iridescenceIOR={1.45}
               reflectivity={1}
               transparent
@@ -197,13 +197,13 @@ export default function CrystallineCore({
               roughness={0.05}
               transmission={1}
               ior={1.45}
-              chromaticAberration={0.042}
+              chromaticAberration={0.036}
               anisotropy={0.22}
               distortion={0.05}
               distortionScale={0.22}
-              color="#eef3fc"
-              attenuationColor="#6ba2ff"
-              attenuationDistance={3.2}
+              color="#f5f4ef"
+              attenuationColor="#c6a15b"
+              attenuationDistance={3.4}
             />
           )}
         </mesh>

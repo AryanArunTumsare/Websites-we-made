@@ -1,31 +1,52 @@
 import type { Metadata } from "next";
-import { Instrument_Sans, Instrument_Serif } from "next/font/google";
+import { EB_Garamond, Martian_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import SmoothScroll from "@/components/SmoothScroll";
 
-const sans = Instrument_Sans({
+const garamond = EB_Garamond({
   subsets: ["latin"],
-  display: "swap",
-  variable: "--font-sans",
-});
-
-const serif = Instrument_Serif({
-  subsets: ["latin"],
-  weight: "400",
   style: ["normal", "italic"],
   display: "swap",
-  variable: "--font-serif",
+  variable: "--font-garamond",
+});
+
+const highcrest = localFont({
+  src: "./fonts/Highcrest-Personal-Use.ttf",
+  weight: "400",
+  style: "normal",
+  display: "swap",
+  variable: "--font-highcrest",
+});
+
+const ranade = localFont({
+  src: [
+    { path: "./fonts/Ranade-Regular.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/Ranade-Medium.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/Ranade-Bold.woff2", weight: "700", style: "normal" },
+  ],
+  display: "swap",
+  variable: "--font-ranade",
+});
+
+const martianMono = Martian_Mono({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-mono",
 });
 
 export const metadata: Metadata = {
-  title: "Aryan Tumsare — Technology, AI, Finance & Research",
+  title: "Aryan Arun Tumsare — Physics, Finance, Technology & Research",
   description:
-    "The personal portfolio of Aryan Tumsare: exploring technology, artificial intelligence, finance and research.",
+    "Personal portfolio of Aryan Arun Tumsare across Physics, Mathematics, Finance, Technology, AI, Scientific Research, and independent initiatives.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${sans.variable} ${serif.variable}`}>
+    <html
+      lang="en"
+      className={`${garamond.variable} ${highcrest.variable} ${ranade.variable} ${martianMono.variable}`}
+    >
       <body>
         <SmoothScroll />
         {children}

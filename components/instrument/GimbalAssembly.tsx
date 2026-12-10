@@ -128,12 +128,12 @@ export default function GimbalAssembly({ preset, still, hovered }: GimbalAssembl
 
   return (
     <group>
-      {/* Outer machined dark titanium stator ring + chrome locking collars */}
+      {/* Outer machined dark graphite-titanium stator ring + chrome/bronze clamping collars */}
       <group ref={outerRef} rotation={preset.outerRing}>
         <mesh>
           <torusGeometry args={[2.08, 0.036, 24, 160]} />
           <meshStandardMaterial
-            color="#222834"
+            color="#242830"
             metalness={0.88}
             roughness={0.28}
             roughnessMap={brushedMap ?? undefined}
@@ -144,7 +144,7 @@ export default function GimbalAssembly({ preset, still, hovered }: GimbalAssembl
         {/* Subtle inner chrome rim trim */}
         <mesh>
           <torusGeometry args={[2.04, 0.009, 12, 160]} />
-          <meshStandardMaterial color="#e4e8f0" metalness={0.96} roughness={0.12} />
+          <meshStandardMaterial color="#e4e5e9" metalness={0.96} roughness={0.12} />
         </mesh>
         {/* Machined opposition clamp collars */}
         {[0, Math.PI].map((angle, i) => (
@@ -152,7 +152,7 @@ export default function GimbalAssembly({ preset, still, hovered }: GimbalAssembl
             <mesh position={[2.08, 0, 0]}>
               <boxGeometry args={[0.14, 0.085, 0.11]} />
               <meshStandardMaterial
-                color="#d8dee9"
+                color="#dadce0"
                 metalness={0.95}
                 roughness={0.16}
                 roughnessMap={brushedMap ?? undefined}
@@ -161,11 +161,11 @@ export default function GimbalAssembly({ preset, still, hovered }: GimbalAssembl
             <mesh position={[2.08, 0, 0]}>
               <boxGeometry args={[0.04, 0.105, 0.125]} />
               <meshStandardMaterial
-                color="#2563eb"
-                emissive="#2563eb"
+                color="#c6a15b"
+                emissive="#a97142"
                 emissiveIntensity={0.45}
-                metalness={0.4}
-                roughness={0.25}
+                metalness={0.65}
+                roughness={0.22}
               />
             </mesh>
           </group>
@@ -177,7 +177,7 @@ export default function GimbalAssembly({ preset, still, hovered }: GimbalAssembl
         <mesh>
           <torusGeometry args={[1.76, 0.022, 20, 144]} />
           <meshStandardMaterial
-            color="#e4e8f0"
+            color="#e4e5e9"
             metalness={0.96}
             roughness={0.14}
             roughnessMap={brushedMap ?? undefined}
@@ -187,27 +187,27 @@ export default function GimbalAssembly({ preset, still, hovered }: GimbalAssembl
         </mesh>
         <instancedMesh ref={ticksRef} args={[undefined, undefined, TICK_COUNT]}>
           <boxGeometry args={[0.055, 0.011, 0.05]} />
-          <meshStandardMaterial color="#cfd7e6" metalness={0.92} roughness={0.18} />
+          <meshStandardMaterial color="#cfd1d6" metalness={0.92} roughness={0.18} />
         </instancedMesh>
       </group>
 
-      {/* Inner polished silver arc + orbiting cobalt optical beacon */}
+      {/* Inner polished silver arc + orbiting muted-gold optical beacon */}
       <group ref={innerRef} rotation={preset.innerRing}>
         <mesh>
           <torusGeometry args={[1.48, 0.012, 16, 128]} />
-          <meshStandardMaterial color="#b9c3d4" metalness={0.94} roughness={0.14} />
+          <meshStandardMaterial color="#b8bac0" metalness={0.94} roughness={0.14} />
         </mesh>
         <group ref={beaconOrbitRef}>
           <mesh position={[1.48, 0, 0]}>
             <octahedronGeometry args={[0.068, 0]} />
             <meshPhysicalMaterial
-              color="#3b82f6"
-              emissive="#2563eb"
+              color="#c6a15b"
+              emissive="#a97142"
               emissiveIntensity={0.85}
-              metalness={0.25}
-              roughness={0.1}
+              metalness={0.45}
+              roughness={0.12}
               clearcoat={1}
-              iridescence={1}
+              iridescence={0.85}
             />
           </mesh>
         </group>
