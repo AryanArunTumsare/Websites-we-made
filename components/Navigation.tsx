@@ -17,6 +17,8 @@ const navLinks = [
   ["Skills", "#skills"],
 ] as const;
 
+const navHrefs = new Set<string>(navLinks.map(([, href]) => href));
+
 type SurfaceTone = "dark" | "light";
 
 export default function Navigation() {
@@ -24,10 +26,16 @@ export default function Navigation() {
   const [surface, setSurface] = useState<SurfaceTone>("dark");
   const [activeSection, setActiveSection] = useState<string>("#top");
   const [scrolled, setScrolled] = useState(false);
+  const [slider, setSlider] = useState<{ left: number; width: number; opacity: number }>({
+    left: 0,
+    width: 0,
+    opacity: 0,
+  });
 
   const headerRef = useRef<HTMLElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const firstLinkRef = useRef<HTMLAnchorElement>(null);
+  const linkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
 
   useEffect(() => {
     if (!open) return;
@@ -64,16 +72,31 @@ export default function Navigation() {
       const y = window.scrollY;
       setScrolled(y > 24);
 
-      const probeY = 64;
+      const surfaceProbeY = 56;
       for (const section of sections) {
         const rect = section.getBoundingClientRect();
-        if (rect.top <= probeY && rect.bottom > probeY) {
-          const nextSurface = section.dataset.surface === "dark" ? "dark" : "light";
-          setSurface(nextSurface);
-          setActiveSection(`#${section.id}`);
+        if (rect.top <= surfaceProbeY && rect.bottom > surfaceProbeY) {
+          setSurface(section.dataset.surface === "dark" ? "dark" : "light");
           break;
         }
       }
+
+      if (y < 100) {
+        setActiveSection("#top");
+        return;
+      }
+
+      const activeProbeY = Math.min(window.innerHeight * 0.34, 240);
+      let nextActive = "#top";
+      for (const section of sections) {
+        const rect = section.getBoundingClientRect();
+        if (rect.top <= activeProbeY && rect.bottom > activeProbeY) {
+          const id = `#${section.id}`;
+          nextActive = navHrefs.has(id) ? id : "#top";
+          break;
+        }
+      }
+      setActiveSection(nextActive);
     };
 
     updateFromScroll();
@@ -85,10 +108,31 @@ export default function Navigation() {
     };
   }, []);
 
-  // Subtle scroll progress hairline
+  // Position sliding underline indicator under the active nav link
+  useEffect(() => {
+    const syncSlider = () => {
+      const activeEl = linkRefs.current[activeSection];
+      if (!activeEl) {
+        setSlider((prev) => (prev.opacity === 0 ? prev : { ...prev, opacity: 0 }));
+        return;
+      }
+      setSlider({
+        left: activeEl.offsetLeft,
+        width: activeEl.offsetWidth,
+        opacity: 1,
+      });
+    };
+
+    syncSlider();
+    window.addEventListener("resize", syncSlider, { passive: true });
+    return () => window.removeEventListener("resize", syncSlider);
+  }, [activeSection]);
+
+  // Subtle scroll progress hairline (fallback when CSS animation-timeline: scroll() is unsupported)
   useEffect(() => {
     const header = headerRef.current;
     if (!header) return;
+    if (CSS.supports("animation-timeline: scroll()")) return;
 
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let context: gsap.Context | null = null;
@@ -136,20 +180,33 @@ export default function Navigation() {
         >
           <span className="nav-monogram-dot" aria-hidden="true" />
           <span className="nav-monogram-text">ARYAN ARUN TUMSARE</span>
-          <span className="nav-monogram-short">AT</span>
+          <span className="nav-monogram-short" data-short="AT" aria-hidden="true" />
         </a>
 
         <nav className="nav-center-pill liquid-glass-nav" aria-label="Primary">
           {navLinks.map(([label, href]) => (
             <a
               key={label}
+              ref={(el) => {
+                linkRefs.current[href] = el;
+              }}
               href={href}
+              onClick={() => setActiveSection(href)}
               className={activeSection === href ? "is-active" : undefined}
               aria-current={activeSection === href ? "location" : undefined}
             >
               {label}
             </a>
           ))}
+          <span
+            className="nav-pill-slider"
+            aria-hidden="true"
+            style={{
+              width: `${slider.width}px`,
+              transform: `translate3d(${slider.left}px, 0, 0)`,
+              opacity: slider.opacity,
+            }}
+          />
         </nav>
 
         <div className="nav-right-actions">

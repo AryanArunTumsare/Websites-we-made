@@ -1,57 +1,17 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-
-gsap.registerPlugin(ScrollTrigger);
+import { motion } from "motion/react";
 
 export default function Reveal({ children }: { children: React.ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let animation: gsap.core.Tween | null = null;
-
-    const sync = () => {
-      animation?.scrollTrigger?.kill();
-      animation?.kill();
-      animation = null;
-
-      if (motion.matches) {
-        gsap.set(element, { clearProps: "transform,opacity,willChange" });
-        return;
-      }
-
-      animation = gsap.fromTo(
-        element,
-        { y: 24, opacity: 0 },
-        {
-          y: 0,
-          opacity: 1,
-          duration: 0.85,
-          ease: "power3.out",
-          clearProps: "transform,willChange",
-          scrollTrigger: { trigger: element, start: "top 88%", once: true },
-        }
-      );
-    };
-
-    sync();
-    motion.addEventListener("change", sync);
-    return () => {
-      motion.removeEventListener("change", sync);
-      animation?.scrollTrigger?.kill();
-      animation?.kill();
-    };
-  }, []);
-
   return (
-    <div ref={ref} className="reveal">
+    <motion.div
+      className="reveal"
+      initial={{ opacity: 0, y: 18 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.12 }}
+      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+    >
       {children}
-    </div>
+    </motion.div>
   );
 }

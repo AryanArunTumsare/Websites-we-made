@@ -2,9 +2,6 @@
 
 import { useLayoutEffect, useRef } from "react";
 import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-
-gsap.registerPlugin(ScrollTrigger);
 
 interface Milestone {
   id: string;
@@ -24,8 +21,8 @@ const milestones: Milestone[] = [
     category: "CONTENT & CURIOSITY",
     title: "Early content creation",
     description:
-      "Started YouTube and writing experiments alongside schooling (Class X 91.4%, XII 86%).",
-    detail: "YouTube · JEE · CUET-UG Top 1%ile",
+      "I started with YouTube and writing while still in school (Class X: 91.4%, Class XII: 86%).",
+    detail: "YouTube · JEE qualified · CUET-UG top 1 percentile",
   },
   {
     id: "2022",
@@ -33,19 +30,18 @@ const milestones: Milestone[] = [
     position: "above",
     category: "PHYSICS & MATHEMATICS",
     title: "Undergraduate studies",
-    description:
-      "Began B.Sc. Physical Science (Hons.) at Hindu College, University of Delhi.",
+    description: "Began B.Sc. Physical Science (Hons.) at Hindu College, University of Delhi.",
     detail: "Hindu College · 2022–2026",
   },
   {
     id: "2024",
     year: "2024",
     position: "below",
-    category: "PRODUCT EXPERIMENT",
-    title: "E-commerce experiment",
+    category: "PRODUCTS & DISTRIBUTION",
+    title: "OTG adapter case study",
     description:
-      "Explored sourcing reliable OTG adapters for wired gaming earphones in Delhi.",
-    detail: "Product & Market Study",
+      "Worked on an OTG adapter case and product distribution for wired gaming earphones in Delhi.",
+    detail: "Hardware & Distribution Case",
   },
   {
     id: "2025",
@@ -54,7 +50,7 @@ const milestones: Milestone[] = [
     category: "FINANCE · AI · RESEARCH",
     title: "Finance and research",
     description:
-      "Interned at Marquee Equity & Savvy Merit; built Gemini equity research & NiO synthesis.",
+      "Interned at Marquee Equity and Savvy Merit, built a Gemini equity tool and synthesised NiO nanoparticles.",
     detail: "IB · SMEs · AI · Nanoparticles",
   },
   {
@@ -64,14 +60,15 @@ const milestones: Milestone[] = [
     category: "POSTGRADUATE & MARKETS",
     title: "Current exploration",
     description:
-      "Pursuing M.Sc. Physics & M.A. Economics while trading personal and prop accounts.",
+      "I'm pursuing an M.Sc. in Physics and an M.A. in Economics while trading personal and proprietary accounts.",
     detail: "Physics · Economics · Trading",
   },
 ];
 
-// Smooth continuous C1 sine-like Bezier wave: Troughs at y=340 (Below), Crests at y=260 (Above)
+// Smooth horizontal wave inside dedicated middle track (viewBox 1200 x 100)
+// Peaks at x=360 & 840 (y=24) for 'above' milestones; troughs at x=120, 600, 1080 (y=76) for 'below' milestones.
 const DESKTOP_PATH =
-  "M 120 340 C 240 340, 240 260, 360 260 C 480 260, 480 340, 600 340 C 720 340, 720 260, 840 260 C 960 260, 960 340, 1080 340";
+  "M 120 76 C 240 76, 240 24, 360 24 C 480 24, 480 76, 600 76 C 720 76, 720 24, 840 24 C 960 24, 960 76, 1080 76";
 
 export default function JourneyTimeline() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -89,7 +86,7 @@ export default function JourneyTimeline() {
 
       const desktopPath = section.querySelector<SVGPathElement>(".tl-desktop-progress");
       const mobilePath = section.querySelector<SVGPathElement>(".tl-mobile-progress");
-      const isDesktop = window.matchMedia("(min-width: 961px)").matches;
+      const glowOrb = section.querySelector<SVGCircleElement>(".tl-travel-orb");
 
       if (motion.matches) {
         if (desktopPath) {
@@ -100,178 +97,189 @@ export default function JourneyTimeline() {
           mobilePath.style.strokeDasharray = "none";
           mobilePath.style.strokeDashoffset = "0";
         }
+        section.querySelectorAll(".tl-track-node").forEach((n) => n.classList.add("is-glowing"));
         return;
       }
 
       ctx = gsap.context(() => {
-        if (isDesktop && desktopPath) {
+        if (desktopPath) {
           const len = desktopPath.getTotalLength();
           gsap.set(desktopPath, { strokeDasharray: len, strokeDashoffset: len });
 
-          const tl = gsap.timeline({
-            scrollTrigger: {
-              trigger: ".tl-desktop-canvas",
-              start: "top 78%",
-              end: "bottom 55%",
-              scrub: 0.55,
-            },
+          const cols = gsap.utils.toArray<HTMLElement>(".tl-desktop-col");
+          cols.forEach((col) => {
+            col.querySelector(".tl-track-node")?.classList.remove("is-glowing");
           });
 
-          tl.to(desktopPath, { strokeDashoffset: 0, ease: "none", duration: 1 }, 0);
+          const totalDuration = 1.65;
+          const tl = gsap.timeline({ delay: 0.12 });
 
-          const items = gsap.utils.toArray<HTMLElement>(".tl-desktop-item");
-          items.forEach((item, idx) => {
-            const at = 0.04 + idx * 0.2;
-            const node = item.querySelector(".tl-node");
-            const stem = item.querySelector(".tl-stem");
-            const content = item.querySelector(".tl-content");
+          tl.to(
+            desktopPath,
+            {
+              strokeDashoffset: 0,
+              ease: "power1.inOut",
+              duration: totalDuration,
+              onUpdate: function () {
+                if (!glowOrb) return;
+                const progress = this.progress();
+                const pt = desktopPath.getPointAtLength(progress * len);
+                glowOrb.setAttribute("cx", String(pt.x));
+                glowOrb.setAttribute("cy", String(pt.y));
+                glowOrb.style.opacity = progress > 0.01 && progress < 0.99 ? "1" : "0.75";
+              },
+            },
+            0
+          );
+
+          cols.forEach((col, idx) => {
+            const box = col.querySelector(".tl-box");
+            const stem = col.querySelector(".tl-track-stem");
+            const node = col.querySelector(".tl-track-node");
+            const hitTime = (idx / Math.max(cols.length - 1, 1)) * (totalDuration * 0.92);
 
             if (node) {
+              tl.add(() => {
+                node.classList.add("is-glowing");
+              }, hitTime);
               tl.fromTo(
                 node,
-                { scale: 0.5, opacity: 0.25 },
-                { scale: 1, opacity: 1, duration: 0.1, ease: "power2.out" },
-                at
+                { scale: 0.55 },
+                { scale: 1.38, duration: 0.18, ease: "power2.out", yoyo: true, repeat: 1 },
+                hitTime
               );
             }
             if (stem) {
               tl.fromTo(
                 stem,
                 { scaleY: 0, opacity: 0 },
-                { scaleY: 1, opacity: 1, duration: 0.1, ease: "power2.out" },
-                at + 0.02
+                { scaleY: 1, opacity: 1, duration: 0.2, ease: "power2.out" },
+                hitTime + 0.04
               );
             }
-            if (content) {
+            if (box) {
               tl.fromTo(
-                content,
-                { y: 10, opacity: 0 },
-                { y: 0, opacity: 1, duration: 0.16, ease: "power2.out" },
-                at + 0.04
+                box,
+                { y: 8, opacity: 0 },
+                { y: 0, opacity: 1, duration: 0.28, ease: "power2.out" },
+                hitTime + 0.06
               );
             }
-
-            ScrollTrigger.create({
-              trigger: ".tl-desktop-canvas",
-              start: `top+=${idx * 55} 65%`,
-              end: "bottom 20%",
-              toggleClass: { targets: item, className: "is-active" },
-            });
           });
         }
 
-        if (!isDesktop) {
-          if (mobilePath) {
-            const mLen = mobilePath.getTotalLength();
-            gsap.set(mobilePath, { strokeDasharray: mLen, strokeDashoffset: mLen });
-            gsap.to(mobilePath, {
-              strokeDashoffset: 0,
-              ease: "none",
-              scrollTrigger: {
-                trigger: ".tl-mobile-list",
-                start: "top 75%",
-                end: "bottom 72%",
-                scrub: 0.55,
-              },
-            });
-          }
-
-          gsap.utils.toArray<HTMLElement>(".tl-mobile-item").forEach((item) => {
-            gsap.from(item, {
-              y: 18,
-              opacity: 0,
-              duration: 0.55,
-              ease: "power2.out",
-              clearProps: "transform",
-              scrollTrigger: {
-                trigger: item,
-                start: "top 82%",
-                once: true,
-              },
-            });
-            ScrollTrigger.create({
-              trigger: item,
-              start: "top 68%",
-              end: "bottom 35%",
-              toggleClass: { targets: item, className: "is-active" },
-            });
+        if (mobilePath) {
+          const mLen = mobilePath.getTotalLength();
+          gsap.set(mobilePath, { strokeDasharray: mLen, strokeDashoffset: mLen });
+          gsap.to(mobilePath, {
+            strokeDashoffset: 0,
+            duration: 1.05,
+            ease: "power2.out",
           });
         }
       }, section);
-
-      ScrollTrigger.refresh();
     };
 
     setup();
-    window.addEventListener("resize", setup);
     motion.addEventListener("change", setup);
-
     return () => {
-      window.removeEventListener("resize", setup);
       motion.removeEventListener("change", setup);
       ctx?.revert();
     };
   }, []);
 
   return (
-    <section
-      ref={sectionRef}
-      className="journey-section section-pad"
-      id="journey"
-      data-surface="light"
-    >
+    <section ref={sectionRef} className="journey-section section-pad" id="journey">
       <div className="editorial-container">
+        <div className="section-topline">
+          <p className="eyebrow">[00] CHRONOLOGY</p>
+          <span className="mono-tag">2018 — PRESENT · MILESTONE INDEX</span>
+        </div>
+
         <div className="journey-header">
-          <p className="eyebrow">CHRONOLOGY</p>
-          <h2 className="section-heading">A few milestones that shaped my interests.</h2>
+          <h2 className="section-heading">
+            A few <mark className="hl hl--lime">milestones</mark> that shaped my{" "}
+            <mark className="hl hl--cyan">interests.</mark>
+          </h2>
           <p className="journey-lead">
             Selected experiences across education, research, financial markets and independent
             projects.
           </p>
         </div>
 
-        {/* Desktop: Smooth continuous curvy wave between alternating Above/Below milestones */}
-        <div className="tl-desktop-canvas">
+        {/* Desktop: Systematic 5-column black-bordered grid with dedicated middle SVG curve track */}
+        <div className="tl-systematic-desktop">
           <svg
-            className="tl-desktop-svg"
-            viewBox="0 0 1200 580"
+            className="tl-wave-svg"
+            viewBox="0 0 1200 100"
             fill="none"
             preserveAspectRatio="none"
             aria-hidden="true"
           >
-            <path d={DESKTOP_PATH} stroke="rgba(23, 19, 31, 0.16)" strokeWidth="1.5" />
+            <defs>
+              <filter id="orb-glow" x="-80%" y="-80%" width="260%" height="260%">
+                <feGaussianBlur stdDeviation="4" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+            <path d={DESKTOP_PATH} stroke="var(--line-subtle)" strokeWidth="1.6" />
             <path
               className="tl-desktop-progress"
               d={DESKTOP_PATH}
-              stroke="#8B624A"
-              strokeWidth="2.4"
+              stroke="#00a8bd"
+              strokeWidth="2.8"
               strokeLinecap="round"
+            />
+            <circle
+              className="tl-travel-orb"
+              cx="120"
+              cy="76"
+              r="5.5"
+              fill="#d1fa17"
+              filter="url(#orb-glow)"
             />
           </svg>
 
-          <ol className="tl-desktop-grid">
+          <ol className="tl-systematic-grid">
             {milestones.map((m) => (
-              <li
-                key={m.id}
-                className={`tl-desktop-item tl-desktop-item--${m.position}`}
-              >
-                <div className="tl-node" aria-hidden="true" />
-                <div className="tl-stem" aria-hidden="true" />
-                <div className="tl-content">
-                  <span className="tl-year">{m.year}</span>
-                  <div className="tl-copy">
-                    <span className="mono-label">{m.category}</span>
-                    <h3>{m.title}</h3>
-                    <p>{m.description}</p>
-                    <span className="tl-detail">{m.detail}</span>
-                  </div>
+              <li key={m.id} className={`tl-desktop-col tl-desktop-col--${m.position}`}>
+                <div className="tl-slot-top">
+                  {m.position === "above" ? (
+                    <article className="tl-box">
+                      <span className="tl-year">{m.year}</span>
+                      <span className="mono-label">{m.category}</span>
+                      <h3>{m.title}</h3>
+                      <p>{m.description}</p>
+                      <span className="tl-detail">{m.detail}</span>
+                    </article>
+                  ) : null}
+                </div>
+
+                <div className="tl-track-band" aria-hidden="true">
+                  <span className="tl-track-stem" />
+                  <span className="tl-track-node" />
+                </div>
+
+                <div className="tl-slot-bottom">
+                  {m.position === "below" ? (
+                    <article className="tl-box">
+                      <span className="tl-year">{m.year}</span>
+                      <span className="mono-label">{m.category}</span>
+                      <h3>{m.title}</h3>
+                      <p>{m.description}</p>
+                      <span className="tl-detail">{m.detail}</span>
+                    </article>
+                  ) : null}
                 </div>
               </li>
             ))}
           </ol>
         </div>
 
-        {/* Mobile / Tablet: Straight vertical line timeline */}
+        {/* Tablet & Mobile: Systematic black-bordered boxes along vertical cyan line */}
         <div className="tl-mobile-wrap">
           <svg
             className="tl-mobile-svg"
@@ -280,25 +288,27 @@ export default function JourneyTimeline() {
             preserveAspectRatio="none"
             aria-hidden="true"
           >
-            <path d="M 14 10 L 14 790" stroke="rgba(23, 19, 31, 0.18)" strokeWidth="1.5" />
+            <path d="M 14 10 L 14 790" stroke="var(--line-subtle)" strokeWidth="1.5" />
             <path
               className="tl-mobile-progress"
               d="M 14 10 L 14 790"
-              stroke="#8B624A"
-              strokeWidth="2.2"
+              stroke="#00a8bd"
+              strokeWidth="2.4"
               strokeLinecap="round"
             />
           </svg>
 
           <ol className="tl-mobile-list">
             {milestones.map((m) => (
-              <li key={m.id} className="tl-mobile-item">
-                <div className="tl-mobile-node" aria-hidden="true" />
-                <span className="tl-year">{m.year}</span>
-                <span className="mono-label">{m.category}</span>
-                <h3>{m.title}</h3>
-                <p>{m.description}</p>
-                <span className="tl-detail">{m.detail}</span>
+              <li key={m.id} className="tl-mobile-item is-active">
+                <span className="tl-mobile-node" aria-hidden="true" />
+                <article className="tl-box">
+                  <span className="tl-year">{m.year}</span>
+                  <span className="mono-label">{m.category}</span>
+                  <h3>{m.title}</h3>
+                  <p>{m.description}</p>
+                  <span className="tl-detail">{m.detail}</span>
+                </article>
               </li>
             ))}
           </ol>
