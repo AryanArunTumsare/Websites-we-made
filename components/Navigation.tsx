@@ -1,277 +1,196 @@
 "use client";
 
-import { ArrowUpRight, FileText, Menu, X } from "lucide-react";
+import { Menu, Moon, Sun, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { RESUME_URL } from "@/lib/site";
 
-gsap.registerPlugin(ScrollTrigger);
-
-const navLinks = [
-  ["Journey", "#journey"],
-  ["Finance", "#finance"],
-  ["Technology", "#technology"],
-  ["Research", "#research"],
-  ["Initiatives", "#initiatives"],
-  ["Beyond", "#beyond"],
-  ["Skills", "#skills"],
+const NAV_LINKS = [
+  { label: "Work", href: "#work" },
+  { label: "Research", href: "#research" },
+  { label: "About", href: "#about" },
+  { label: "Skills", href: "#skills" },
+  { label: "Contact", href: "#contact" },
 ] as const;
 
-const navHrefs = new Set<string>(navLinks.map(([, href]) => href));
-
-type SurfaceTone = "dark" | "light";
+const SECTION_TO_NAV: Record<string, string> = {
+  work: "#work",
+  finance: "#work",
+  technology: "#work",
+  research: "#research",
+  initiatives: "#research",
+  about: "#about",
+  skills: "#skills",
+  contact: "#contact",
+};
 
 export default function Navigation() {
-  const [open, setOpen] = useState(false);
-  const [surface, setSurface] = useState<SurfaceTone>("dark");
-  const [activeSection, setActiveSection] = useState<string>("#top");
-  const [scrolled, setScrolled] = useState(false);
-  const [slider, setSlider] = useState<{ left: number; width: number; opacity: number }>({
-    left: 0,
-    width: 0,
-    opacity: 0,
-  });
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [activeHref, setActiveHref] = useState<string>("#work");
+  const [theme, setTheme] = useState<"light" | "dark">("light");
 
   const headerRef = useRef<HTMLElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const firstLinkRef = useRef<HTMLAnchorElement>(null);
-  const linkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const toggleBtnRef = useRef<HTMLButtonElement>(null);
+  const firstMobileLinkRef = useRef<HTMLAnchorElement>(null);
 
   useEffect(() => {
-    if (!open) return;
-    firstLinkRef.current?.focus();
+    const current =
+      document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+    setTheme(current);
+  }, []);
 
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setOpen(false);
-      buttonRef.current?.focus();
-    };
+  const toggleTheme = () => {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    document.documentElement.dataset.theme = next;
+    try {
+      window.localStorage.setItem("portfolio-theme", next);
+    } catch {
+      // Ignore storage errors in restricted contexts
+    }
+  };
 
-    const onPointerDown = (event: PointerEvent) => {
-      if (headerRef.current && !headerRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    };
-
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("pointerdown", onPointerDown);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("pointerdown", onPointerDown);
-    };
-  }, [open]);
-
-  // Adapt Liquid Glass header polarity to the section beneath it
   useEffect(() => {
-    const sections = Array.from(
-      document.querySelectorAll<HTMLElement>("section[id][data-surface]")
-    );
+    const sections = Object.keys(SECTION_TO_NAV)
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => el !== null);
+
     if (sections.length === 0) return;
 
-    const updateFromScroll = () => {
-      const y = window.scrollY;
-      setScrolled(y > 24);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => Math.abs(a.boundingClientRect.top) - Math.abs(b.boundingClientRect.top));
 
-      const surfaceProbeY = 56;
-      for (const section of sections) {
-        const rect = section.getBoundingClientRect();
-        if (rect.top <= surfaceProbeY && rect.bottom > surfaceProbeY) {
-          setSurface(section.dataset.surface === "dark" ? "dark" : "light");
-          break;
+        if (visible[0]) {
+          const mapped = SECTION_TO_NAV[visible[0].target.id];
+          if (mapped) setActiveHref(mapped);
         }
-      }
+      },
+      { rootMargin: "-18% 0px -65% 0px", threshold: 0 }
+    );
 
-      if (y < 100) {
-        setActiveSection("#top");
-        return;
-      }
-
-      const activeProbeY = Math.min(window.innerHeight * 0.34, 240);
-      let nextActive = "#top";
-      for (const section of sections) {
-        const rect = section.getBoundingClientRect();
-        if (rect.top <= activeProbeY && rect.bottom > activeProbeY) {
-          const id = `#${section.id}`;
-          nextActive = navHrefs.has(id) ? id : "#top";
-          break;
-        }
-      }
-      setActiveSection(nextActive);
-    };
-
-    updateFromScroll();
-    window.addEventListener("scroll", updateFromScroll, { passive: true });
-    window.addEventListener("resize", updateFromScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", updateFromScroll);
-      window.removeEventListener("resize", updateFromScroll);
-    };
+    sections.forEach((section) => observer.observe(section));
+    return () => observer.disconnect();
   }, []);
 
-  // Position sliding underline indicator under the active nav link
   useEffect(() => {
-    const syncSlider = () => {
-      const activeEl = linkRefs.current[activeSection];
-      if (!activeEl) {
-        setSlider((prev) => (prev.opacity === 0 ? prev : { ...prev, opacity: 0 }));
-        return;
+    if (!menuOpen) return;
+    firstMobileLinkRef.current?.focus();
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+        toggleBtnRef.current?.focus();
       }
-      setSlider({
-        left: activeEl.offsetLeft,
-        width: activeEl.offsetWidth,
-        opacity: 1,
-      });
     };
 
-    syncSlider();
-    window.addEventListener("resize", syncSlider, { passive: true });
-    return () => window.removeEventListener("resize", syncSlider);
-  }, [activeSection]);
-
-  // Subtle scroll progress hairline (fallback when CSS animation-timeline: scroll() is unsupported)
-  useEffect(() => {
-    const header = headerRef.current;
-    if (!header) return;
-    if (CSS.supports("animation-timeline: scroll()")) return;
-
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let context: gsap.Context | null = null;
-
-    const sync = () => {
-      context?.revert();
-      context = null;
-      if (motion.matches) return;
-
-      context = gsap.context(() => {
-        gsap.set(".nav-progress", { scaleX: 0, transformOrigin: "left center" });
-        gsap.to(".nav-progress", {
-          scaleX: 1,
-          ease: "none",
-          scrollTrigger: {
-            trigger: document.body,
-            start: "top top",
-            end: "bottom bottom",
-            scrub: 0.35,
-          },
-        });
-      }, header);
+    const onPointerDown = (e: PointerEvent) => {
+      if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
     };
 
-    sync();
-    motion.addEventListener("change", sync);
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("pointerdown", onPointerDown);
     return () => {
-      motion.removeEventListener("change", sync);
-      context?.revert();
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("pointerdown", onPointerDown);
     };
-  }, []);
+  }, [menuOpen]);
 
   return (
-    <header className="nav-wrap" ref={headerRef} data-surface={surface} data-scrolled={scrolled}>
-      <a className="skip-link" href="#main-content">
+    <header className="site-header" ref={headerRef}>
+      <a href="#main-content" className="skip-link">
         Skip to content
       </a>
 
-      <div className="nav-zones">
+      <div className="container header-inner">
         <a
-          className="nav-monogram liquid-glass-nav"
           href="#top"
-          aria-label="Aryan Arun Tumsare home"
-          onClick={() => setOpen(false)}
+          className="brand-mark"
+          onClick={() => setMenuOpen(false)}
         >
-          <span className="nav-monogram-dot" aria-hidden="true" />
-          <span className="nav-monogram-text">ARYAN ARUN TUMSARE</span>
-          <span className="nav-monogram-short" data-short="AT" aria-hidden="true" />
+          Aryan Arun Tumsare
         </a>
 
-        <nav className="nav-center-pill liquid-glass-nav" aria-label="Primary">
-          {navLinks.map(([label, href]) => (
+        <nav className="desktop-nav" aria-label="Primary">
+          {NAV_LINKS.map((item) => (
             <a
-              key={label}
-              ref={(el) => {
-                linkRefs.current[href] = el;
-              }}
-              href={href}
-              onClick={() => setActiveSection(href)}
-              className={activeSection === href ? "is-active" : undefined}
-              aria-current={activeSection === href ? "location" : undefined}
+              key={item.href}
+              href={item.href}
+              className={`nav-link ${activeHref === item.href ? "is-active" : ""}`.trim()}
+              aria-current={activeHref === item.href ? "true" : undefined}
+              onClick={() => setActiveHref(item.href)}
             >
-              {label}
+              {item.label}
             </a>
           ))}
-          <span
-            className="nav-pill-slider"
-            aria-hidden="true"
-            style={{
-              width: `${slider.width}px`,
-              transform: `translate3d(${slider.left}px, 0, 0)`,
-              opacity: slider.opacity,
-            }}
-          />
         </nav>
 
-        <div className="nav-right-actions">
+        <div className="header-actions">
+          <button
+            type="button"
+            className="theme-toggle"
+            onClick={toggleTheme}
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            title={theme === "dark" ? "Light mode" : "Dark mode"}
+          >
+            {theme === "dark" ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
+          </button>
+
           <a
-            className="nav-resume-cta liquid-glass-nav"
-            href="/resume.pdf"
+            href={RESUME_URL}
             target="_blank"
             rel="noopener noreferrer"
+            className="btn-resume-nav"
           >
-            <FileText size={13} strokeWidth={1.75} aria-hidden="true" />
-            <span>Resume</span>
-          </a>
-
-          <a className="nav-connect-cta" href="#contact">
-            Contact <ArrowUpRight size={14} strokeWidth={1.85} />
+            Resume
           </a>
 
           <button
-            ref={buttonRef}
-            className="mobile-menu liquid-glass-nav"
+            ref={toggleBtnRef}
             type="button"
-            onClick={() => setOpen((value) => !value)}
-            aria-label={open ? "Close navigation" : "Open navigation"}
-            aria-expanded={open}
-            aria-controls="mobile-navigation"
+            className="mobile-menu-btn"
+            onClick={() => setMenuOpen((prev) => !prev)}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-nav-drawer"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
           >
-            <span>Menu</span>
-            {open ? <X size={16} /> : <Menu size={16} />}
+            {menuOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
           </button>
         </div>
       </div>
 
-      {open && (
-        <nav
-          id="mobile-navigation"
-          className="nav-mobile-drawer liquid-glass-nav"
-          aria-label="Mobile navigation"
-        >
-          {navLinks.map(([label, href], index) => (
+      {menuOpen && (
+        <div id="mobile-nav-drawer" className="mobile-nav-drawer">
+          <nav aria-label="Mobile navigation" className="mobile-nav-links">
+            {NAV_LINKS.map((item, idx) => (
+              <a
+                key={item.href}
+                ref={idx === 0 ? firstMobileLinkRef : undefined}
+                href={item.href}
+                className={`mobile-nav-link ${activeHref === item.href ? "is-active" : ""}`.trim()}
+                onClick={() => {
+                  setActiveHref(item.href);
+                  setMenuOpen(false);
+                }}
+              >
+                {item.label}
+              </a>
+            ))}
             <a
-              key={label}
-              href={href}
-              ref={index === 0 ? firstLinkRef : undefined}
-              className={activeSection === href ? "is-active" : undefined}
-              onClick={() => setOpen(false)}
+              href={RESUME_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mobile-resume-link"
+              onClick={() => setMenuOpen(false)}
             >
-              {label}
+              Resume (PDF)
             </a>
-          ))}
-          <a
-            href="/resume.pdf"
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => setOpen(false)}
-          >
-            Resume (PDF)
-          </a>
-          <a className="nav-mobile-status" href="#contact" onClick={() => setOpen(false)}>
-            <span aria-hidden="true" />
-            Contact — Open to collaborations
-          </a>
-        </nav>
+          </nav>
+        </div>
       )}
-
-      <div className="nav-progress" aria-hidden="true" />
     </header>
   );
 }

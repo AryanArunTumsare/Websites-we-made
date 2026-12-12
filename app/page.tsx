@@ -1,5 +1,5 @@
-import PortfolioShell from "@/components/PortfolioShell";
+import PortfolioPage from "@/components/PortfolioPage";
 
 export default function Home() {
-  return <PortfolioShell />;
+  return <PortfolioPage />;
 }
