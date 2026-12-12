@@ -10,10 +10,10 @@ const TOPIC_PRESETS: Record<
   HeroFocusTopic,
   { tiltX: number; tiltY: number; speed: number; accent: string }
 > = {
-  physics: { tiltX: 0.25, tiltY: 0.4, speed: 0.42, accent: "#00a8bd" },
-  markets: { tiltX: -0.18, tiltY: 0.85, speed: 0.56, accent: "#d1fa17" },
-  software: { tiltX: 0.38, tiltY: -0.5, speed: 0.48, accent: "#5e3dd8" },
-  AI: { tiltX: -0.28, tiltY: -0.95, speed: 0.65, accent: "#5ce7f8" },
+  physics: { tiltX: 0.25, tiltY: 0.4, speed: 0.36, accent: "#0e7490" },
+  markets: { tiltX: -0.18, tiltY: 0.85, speed: 0.42, accent: "#0284c7" },
+  software: { tiltX: 0.38, tiltY: -0.5, speed: 0.38, accent: "#0891b2" },
+  AI: { tiltX: -0.28, tiltY: -0.95, speed: 0.46, accent: "#38bdf8" },
 };
 
 function OrbitalCrystal({
@@ -116,12 +116,12 @@ function OrbitalCrystal({
 }
 
 function StaticFallbackMark({ theme }: { theme: "light" | "dark" }) {
-  const stroke = theme === "dark" ? "#5ce7f8" : "#008b9e";
+  const stroke = theme === "dark" ? "#38bdf8" : "#0e7490";
   return (
     <svg viewBox="0 0 120 120" fill="none" className="hero-3d-fallback-svg" aria-hidden="true">
       <circle cx="60" cy="60" r="46" stroke={stroke} strokeWidth="1.2" strokeDasharray="4 4" />
-      <polygon points="60,22 92,60 60,98 28,60" stroke="currentColor" strokeWidth="1.4" fill="rgba(92,231,248,0.16)" />
-      <circle cx="60" cy="60" r="6" fill="#d1fa17" stroke="#000" strokeWidth="1.2" />
+      <polygon points="60,22 92,60 60,98 28,60" stroke="currentColor" strokeWidth="1.4" fill="rgba(14,116,144,0.14)" />
+      <circle cx="60" cy="60" r="5" fill={stroke} />
     </svg>
   );
 }
